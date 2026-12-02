@@ -1,0 +1,314 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Каталог комплектующих — Лабораторная работа №4</title>
+  <style>
+    :root {
+      --bg: #0f172a;
+      --card: #1e293b;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --accent: #3b82f6;
+      --accent-hover: #2563eb;
+      --danger: #ef4444;
+      --success: #10b981;
+      --border: #334155;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: system-ui, -apple-system, sans-serif; }
+    html, body { background: var(--bg); color: var(--text); width: 100%; max-width: 100%; overflow-x: clip; line-height: 1.5; }
+    body { padding: 16px; }
+    .container { max-width: 1100px; width: 100%; margin: 0 auto; display: flex; flex-direction: column; gap: 18px; }
+    .site-header, .panel, .site-footer {
+      background: var(--card); padding: 18px; border-radius: 12px; border: 1px solid var(--border); width: 100%; min-width: 0;
+    }
+    .site-header h1 { font-size: 1.35rem; margin-bottom: 6px; }
+    .site-header p { color: var(--muted); font-size: 0.92rem; }
+    .layout-grid { display: grid; grid-template-columns: 1fr 1.4fr; gap: 18px; width: 100%; }
+    .layout-grid > * { min-width: 0; }
+    @media (max-width: 820px) {
+      .layout-grid { grid-template-columns: 1fr; }
+    }
+    h2 { font-size: 1.1rem; margin-bottom: 12px; color: #e2e8f0; }
+    .field { margin-bottom: 12px; }
+    label { display: block; font-size: 0.85rem; color: var(--muted); margin-bottom: 4px; }
+    input, select {
+      width: 100%; padding: 11px 12px; border-radius: 8px; border: 1px solid var(--border);
+      background: #0f172a; color: var(--text); font-size: 1rem;
+    }
+    .row-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    @media (max-width: 480px) {
+      .row-2 { grid-template-columns: 1fr; }
+    }
+    button {
+      padding: 11px 16px; border: none; border-radius: 8px; font-weight: 600;
+      cursor: pointer; font-size: 0.95rem; min-height: 44px; transition: 0.2s;
+    }
+    button:disabled { opacity: 0.6; cursor: not-allowed; }
+    .btn-primary { background: var(--accent); color: #fff; width: 100%; }
+    .btn-primary:hover:not(:disabled) { background: var(--accent-hover); }
+    .btn-danger { background: var(--danger); color: #fff; padding: 8px 12px; min-height: 38px; font-size: 0.85rem; }
+
+    /* Индикатор загрузки */
+    .loader-box {
+      display: none; align-items: center; gap: 10px; padding: 12px;
+      margin-bottom: 12px; border-radius: 8px; background: rgba(59, 130, 246, 0.12);
+      border: 1px solid rgba(59, 130, 246, 0.35); color: #93c5fd; font-size: 0.9rem;
+    }
+    .loader-box.active { display: flex; }
+    .spinner {
+      width: 18px; height: 18px; border: 3px solid rgba(147, 197, 253, 0.3);
+      border-top-color: #60a5fa; border-radius: 50%; animation: spin 0.8s linear infinite;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    /* Всплывающие уведомления */
+    .toast-container {
+      position: fixed; top: 16px; right: 16px; z-index: 999;
+      display: flex; flex-direction: column; gap: 10px; max-width: 360px; width: calc(100% - 32px);
+    }
+    .toast {
+      padding: 12px 14px; border-radius: 10px; font-size: 0.9rem; font-weight: 500;
+      box-shadow: 0 10px 25px rgba(0, 0, 0, 0.35); border: 1px solid transparent;
+    }
+    .toast.error { background: #450a0a; border-color: #ef4444; color: #fecaca; }
+    .toast.success { background: #064e3b; border-color: #10b981; color: #a7f3d0; }
+
+    .table-wrap { width: 100%; overflow-x: auto; }
+    table { width: 100%; min-width: 520px; border-collapse: collapse; }
+    th, td { text-align: left; padding: 10px; border-bottom: 1px solid var(--border); font-size: 0.9rem; }
+    th { color: var(--muted); font-size: 0.78rem; text-transform: uppercase; }
+    .badge { background: #334155; padding: 4px 8px; border-radius: 6px; font-size: 0.78rem; white-space: nowrap; }
+    .site-footer { color: var(--muted); font-size: 0.85rem; text-align: center; }
+  </style>
+</head>
+<body>
+  <div class="toast-container" id="toastContainer" aria-live="polite"></div>
+
+  <div class="container">
+    <header class="site-header">
+      <h1>Каталог компьютерных комплектующих</h1>
+      <p>Клиентский интерфейс с асинхронной интеграцией REST API (Fetch API, async/await)</p>
+    </header>
+
+    <main class="layout-grid">
+      <section class="panel" aria-labelledby="formTitle">
+        <h2 id="formTitle">Добавить позицию</h2>
+        <form id="productForm">
+          <div class="field">
+            <label for="title">Название</label>
+            <input type="text" id="title" name="title" placeholder="Например: Logitech G Pro X" required>
+          </div>
+
+          <div class="field">
+            <label for="category_id">Категория</label>
+            <select id="category_id" name="category_id" required></select>
+          </div>
+
+          <div class="row-2">
+            <div class="field">
+              <label for="price">Цена (₸)</label>
+              <input type="number" id="price" name="price" min="0" placeholder="45000" required>
+            </div>
+            <div class="field">
+              <label for="stock">Остаток (шт.)</label>
+              <input type="number" id="stock" name="stock" min="0" value="1" required>
+            </div>
+          </div>
+
+          <button type="submit" class="btn-primary" id="submitBtn">Добавить без перезагрузки</button>
+        </form>
+      </section>
+
+      <section class="panel" aria-labelledby="listTitle">
+        <h2 id="listTitle">Список записей</h2>
+
+        <div class="loader-box" id="loaderBox" role="status">
+          <span class="spinner"></span>
+          <span>Загрузка данных с сервера...</span>
+        </div>
+
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>ID</th>
+                <th>Название</th>
+                <th>Категория</th>
+                <th>Цена</th>
+                <th>Кол-во</th>
+                <th>Действие</th>
+              </tr>
+            </thead>
+            <tbody id="productsBody"></tbody>
+          </table>
+        </div>
+      </section>
+    </main>
+
+    <footer class="site-footer">
+      Лабораторная работа №4 — Web-приложения
+    </footer>
+  </div>
+
+  <script>
+    // Если открыто локально — используем локальный API, иначе можно подставить адрес облачного бэкенда
+    const API_BASE = window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1'
+      ? 'http://localhost:3000/api'
+      : 'http://localhost:3000/api';
+
+    const loaderBox = document.getElementById('loaderBox');
+    const toastContainer = document.getElementById('toastContainer');
+    const productsBody = document.getElementById('productsBody');
+    const categorySelect = document.getElementById('category_id');
+    const productForm = document.getElementById('productForm');
+    const submitBtn = document.getElementById('submitBtn');
+
+    function setLoading(isLoading) {
+      loaderBox.classList.toggle('active', isLoading);
+    }
+
+    function showToast(message, type = 'error') {
+      const toast = document.createElement('div');
+      toast.className = `toast ${type}`;
+      toast.textContent = message;
+      toastContainer.appendChild(toast);
+
+      setTimeout(() => {
+        toast.remove();
+      }, 4000);
+    }
+
+    function renderProducts(items) {
+      if (!Array.isArray(items) || items.length === 0) {
+        productsBody.innerHTML = '<tr><td colspan="6">Записей пока нет</td></tr>';
+        return;
+      }
+
+      productsBody.innerHTML = items.map((item) => `
+        <article is="tr" data-id="${item.id}">
+        </article>
+      `).join('');
+
+      // Рендерим строки таблицы корректно через DOM
+      productsBody.innerHTML = '';
+      items.forEach((item) => {
+        const tr = document.createElement('tr');
+        tr.innerHTML = `
+          <td>#${item.id}</td>
+          <td>${escapeHtml(item.title)}</td>
+          <td><span class="badge">${escapeHtml(item.category_name || 'Категория #' + item.category_id)}</span></td>
+          <td>${Number(item.price).toLocaleString()} ₸</td>
+          <td>${Number(item.stock)} шт.</td>
+          <td><button type="button" class="btn-danger" data-delete-id="${item.id}">Удалить</button></td>
+        `;
+        productsBody.appendChild(tr);
+      });
+    }
+
+    function escapeHtml(str) {
+      return String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+
+    async function fetchCategories() {
+      try {
+        const response = await fetch(`${API_BASE}/categories`);
+        if (!response.ok) {
+          throw new Error(`Ошибка загрузки категорий (статус ${response.status})`);
+        }
+        const categories = await response.json();
+        categorySelect.innerHTML = categories
+          .map((c) => `<option value="${c.id}">${escapeHtml(c.name)}</option>`)
+          .join('');
+      } catch (err) {
+        showToast('Не удалось загрузить категории: проверьте подключение к серверу.', 'error');
+      }
+    }
+
+    async function fetchProducts() {
+      setLoading(true);
+      try {
+        const response = await fetch(`${API_BASE}/products`);
+        if (!response.ok) {
+          throw new Error(`Сервер вернул ошибку ${response.status}`);
+        }
+        const data = await response.json();
+        renderProducts(data);
+      } catch (err) {
+        renderProducts([]);
+        showToast('Ошибка сети или сервера при получении данных. Попробуйте позже.', 'error');
+      } finally {
+        setLoading(false);
+      }
+    }
+
+    productForm.addEventListener('submit', async (event) => {
+      event.preventDefault();
+      submitBtn.disabled = true;
+
+      const payload = {
+        title: document.getElementById('title').value.trim(),
+        category_id: Number(document.getElementById('category_id').value),
+        price: Number(document.getElementById('price').value),
+        stock: Number(document.getElementById('stock').value)
+      };
+
+      try {
+        const response = await fetch(`${API_BASE}/products`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(payload)
+        });
+
+        const result = await response.json().catch(() => ({}));
+        if (!response.ok) {
+          throw new Error(result.error || `Ошибка сохранения (${response.status})`);
+        }
+
+        productForm.reset();
+        document.getElementById('stock').value = '1';
+        showToast('Запись добавлена в базу данных.', 'success');
+        await fetchProducts();
+      } catch (err) {
+        showToast(err.message || 'Не удалось отправить форму: нет связи с сервером.', 'error');
+      } finally {
+        submitBtn.disabled = false;
+      }
+    });
+
+    productsBody.addEventListener('click', async (event) => {
+      const btn = event.target.closest('[data-delete-id]');
+      if (!btn) return;
+
+      const id = btn.getAttribute('data-delete-id');
+      btn.disabled = true;
+
+      try {
+        const response = await fetch(`${API_BASE}/products/${id}`, {
+          method: 'DELETE'
+        });
+        if (!response.ok) {
+          throw new Error(`Не удалось удалить запись (статус ${response.status})`);
+        }
+        showToast('Запись удалена.', 'success');
+        await fetchProducts();
+      } catch (err) {
+        btn.disabled = false;
+        showToast('Ошибка при удалении записи. Проверьте соединение.', 'error');
+      }
+    });
+
+    async function initApp() {
+      await fetchCategories();
+      await fetchProducts();
+    }
+
+    initApp();
+  </script>
+</body>
+</html>

@@ -18,4 +18,4 @@
 - `DELETE /api/products/:id` — удаление записи по ID.
 
 ## Публикация (деплой)
-Ссылка на опубликованное приложение: [https://lab4-web-app.vercel.app]
+Ссылка на опубликованное приложение: [[https://lab4-web-app.vercel.app](https://lab4-fullstack-web.onrender.com)]
